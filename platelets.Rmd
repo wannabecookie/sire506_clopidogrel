@@ -100,7 +100,7 @@ Neither Age (p>0.9) nor Sex (p=0.4) is associated with the CYP2C19*3 mutation. T
 
 
 - How can we control the effect of age and sex in the model?
-*ANS* Since AGE and SEX are not confounding factors, adjusting for them is not statistically necessary. However, if we want we can use multivariable model. $$\mathbf{glm(ADP \sim rs4986893 + AGE + SEX)}$$, the new coefficient for rs4986893 would represent the estimated difference in mean ADP between the two genotype groups, holding AGE and SEX constant.
+*ANS* Since AGE and SEX are not confounding factors, adjusting for them is not statistically necessary. However, if we want we can use multivariable model: glm(ADP ~ rs4986893 + AGE + SEX), the new coefficient for rs4986893 would represent the estimated difference in mean ADP between the two genotype groups, holding AGE and SEX constant.
 
 - 
 ```{r}
@@ -150,3 +150,4 @@ Example write-up
 The mean platelet aggregation in individuals with CYP2C19*3 mutation was 65.22, compared to 39.12 in individuals without CYP2C19*3 mutation.  The group with CYP2C19*3 mutation on average had 26.10 unit higher than platelet aggregation level that the individuals without CYP2C19*3 mutation (95% CI from 9.5 to 43). The difference in platelet aggregation between genotype groups was statistically different (p = 0.002).
 
  
+
