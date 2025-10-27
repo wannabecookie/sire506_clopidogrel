@@ -1,0 +1,152 @@
+# SIRE506 Problem Set
+
+------
+## About the data
+The dataset “platelet.csv” contains data from 211 individuals tested for platelet aggregation, and genotyped three genetic markers. 
+Work on the data in the enclosed folder PlateletHW.csv
+
+The variables contained in this dataset are:
+-	IID: Unique individual identification number
+-	rs4244285: CYP2C19*2 genotype coded as 0, 1, and 2 based on the number of mutation
+-	rs4244285: CYP2C19*3 genotype coded as 0 and 1 based on the number of mutation (there was no one with homozygous CYP2C19*3 mutation).
+-	rs662: PON1 genotype at the position 192Q>R, coded as 0, 1, and 2 based on the number of mutation (0 means QQ, 1 means QR, and 2 means RR genotype).
+-	ADP: the level of ADP induced platelet aggregation. The more platelet aggregation that can occur means that the patients did not response to the precribed anti-platelet drugs i.e. Clopidogrel in this study.
+-	Resistance: a binary variable, 1 representing the clopidogrel non-responders, and 0 representing clopidogrel responders.
+
+## Questions
+### 1. Import the data
+
+From plateletHW.csv, use e.g. readr::read_table() to import the data into a data frame called “clopidogrel”
+
+```{r}
+library(readr)
+clopidogrel <- readr::read_delim("PlateletHW.tsv", 
+    delim = "\t", escape_double = FALSE, 
+    trim_ws = TRUE)
+View(clopidogrel)
+```
+- Notice that I use `readr::read_delim` to clearly explain what library `read_delim` is loaded from. This makes the code easier to read and review in the future. 
+
+ 
+### 2.	Check for outliers and distribution.
+- How can you visualize the distribution of `ADP`?
+*ANS* Using different type of visualization such as histogram and box-plot.
+
+- Try histogram
+```{r}
+hist(clopidogrel$ADP,
+     main = "Histogram of the distribution of 'ADP'", 
+     xlab = "ADP", 
+     ylab = "Frequency")
+
+```
+
+- Try ploting as box-plot 
+```{r}
+boxplot(clopidogrel$ADP)
+```
+
+- What type of variable is `ADP`? Is it a continuous variable or a categorical variable?
+*ANS* Continuous variable
+
+
+
+- Try `summary`
+```{r}
+summary(clopidogrel)
+```
+```{r}
+# can you specifically summarize "ADP" alone?
+summary(clopidogrel$ADP)
+
+```
+
+- Are there any outliers or impossible values? What does a negative value of `ADP` mean?
+*ANS* There are impossible values, which are the negative number values. 
+The meaning of a negative value of 'ADP' means the value is wrong and impossible, since the lowest possible value is 0 (no aggregation occurred). This can caused by some bias before the analysis process. 
+
+
+- What does the mean of a binary variable `Resistance` tell us? 
+*ANS* The binary variable means it has only 2 value: 0 or 1. The mean of 'Resistance' (0.3318) tell us that tells us that 33.18% of the patients in the study sample are clopidogrel non-responders.
+
+
+- How would you describe the central tendency of this variable? i.e. will you use the mean and standard deviation or proportion of ADP induced platelet aggregation as a summary statistics to represent platelet aggregation level of these patients? 
+*ANS* I would use the mean and standard deviation to summarize the ADP. The ADP measures the level of platelet aggregation, which is a continuous variable, doesn't fit with proportion, which used for categorical or binary data.
+
+
+- Write a sentence or two to describe the distribution of platelet aggregation in this dataset. 
+*ANS* Because the mean(40.853) is much higher than the median (27.20), the data is skewed to the right. This is because the data contains non-physiological values (min = -8.721), which pull the mean higher than the true middle of the data.
+
+
+### 3.	Comparison
+- What is the differences between mean platelet aggregation level between the two groups of individuals with CYPC19*3 mutation? Do individuals with CYP2C19*3 mutation (CYP3 coded as 1) have higher level of platelet aggregation than individuals without CYP2C19*3 mutation (CYP3 coded as 0)? Is the difference statistically significant (what is the p-value for association)?
+*ANS* The difference in mean platelet aggregation between the two groups is 26.10. This value is given by the coefficient for rs4986893(Beta).\n
+The mean for the two groups are:\n
+No Mutation: 39.12(Intercept value)\n
+With Mutation: $39.12 + 26.10 = 65.22\n
+The coefficient for rs4986893 is positive 26.10, indicating that the mean aggregation level in individuals with the CYP2C19*3 mutation is 26.10 units higher than in individuals without the mutation.\n
+There is statistically significant association between the CYP2C19*3 mutation and a higher mean ADP aggregation level, since the p-value of 0.002 is below the standard statistical significance threshold 0.05.
+
+```{r}
+glm(ADP ~ rs4986893 , data = clopidogrel)
+gtsummary::tbl_regression(glm(ADP ~ rs4986893 , data = clopidogrel))
+
+```
+#### Age and Sex adjusted?
+- Is age or sex a confounding factor?
+*ANS* Based on the analysis below, neither age nor sex is a statistically significant confounding factor in the association between the CYP2C19*3 mutation(rs4986893) and ADP aggregation. A variable must must be associated with the outcome ADP and associated with the exposure rs4986893.\n
+Neither Age (p=0.2) nor Sex (p=0.5) is a statistically significant predictor of ADP aggregation. They fail Criterion 1.\n
+Neither Age (p>0.9) nor Sex (p=0.4) is associated with the CYP2C19*3 mutation. They fail Criterion 2.
+
+
+- How can we control the effect of age and sex in the model?
+*ANS* Since AGE and SEX are not confounding factors, adjusting for them is not statistically necessary. However, if we want we can use multivariable model. $$\mathbf{glm(ADP \sim rs4986893 + AGE + SEX)}$$, the new coefficient for rs4986893 would represent the estimated difference in mean ADP between the two genotype groups, holding AGE and SEX constant.
+
+- 
+```{r}
+plot(clopidogrel$ADP, clopidogrel$AGE )
+
+```
+
+
+```{r}
+cor(clopidogrel$ADP, clopidogrel$AGE )
+cor(clopidogrel$ADP, clopidogrel$AGE, method = "pearson", use = "complete.obs") #age up ADP reduce นิดนึงแต่ไม่รู้ว่า significant มั้ย
+glm(ADP ~ AGE, data = clopidogrel)
+glm(ADP ~ SEX, data = clopidogrel)
+gtsummary::tbl_regression(glm(ADP ~ AGE, data = clopidogrel))
+gtsummary::tbl_regression(glm(ADP ~ SEX, data = clopidogrel))
+
+```
+```{r}
+# rs4986893 is binary -> logistic regression
+glm(rs4986893 ~ AGE, data = clopidogrel, family = binomial)
+gtsummary::tbl_regression(glm(rs4986893 ~ AGE, data = clopidogrel, family = binomial))
+glm_sex_exposure <- glm(rs4986893 ~ SEX, data = clopidogrel, family = binomial)
+gtsummary::tbl_regression(glm(rs4986893 ~ SEX, data = clopidogrel, family = binomial))
+
+
+```
+
+
+
+ADP = a*AGE + b
+ADP = -0.2618 * AGE + 58.1981
+
+
+$ADP = 0.45*rs4986893 -0.2618 * AGE + 58.1981$
+$ADP = 0.45*rs4986893 -0.2618 * AGE + 58.1981$
+ถ้ามี SNP มาเพิ่ม
+$ADP_{3} = 0.45*Genotype==2 -0.2618 * AGE + 58.1981$ --(3)
+$ADP_{4} = 0.45*Genotype==1 -0.2618 * AGE + 58.1981$ --(4)
+
+
+$ADP_{1} = -0.2618 * 45 + 58.1981$ --(1)
+$ADP_{2} = -0.2618 * 44 + 58.1981$ --(2)
+delta(ADP) = -0.2618 --(2)-(1)
+
+Example write-up
+
+The mean platelet aggregation in individuals with CYP2C19*3 mutation was 65.22, compared to 39.12 in individuals without CYP2C19*3 mutation.  The group with CYP2C19*3 mutation on average had 26.10 unit higher than platelet aggregation level that the individuals without CYP2C19*3 mutation (95% CI from 9.5 to 43). The difference in platelet aggregation between genotype groups was statistically different (p = 0.002).
+
+ 
